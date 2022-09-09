@@ -4,7 +4,21 @@ Interactions with the fan are asynchronous and idiosyncratic, so I've used Combi
 
 There are three custom controls that I needed because the standard controls available didn't support what I needed:
 * Segmented controller
-    * Adds an indicator for current fan speed that can be programmatically adjusted to point to the reported fan speed (this is a white triangle in the app)
-    * User-selected indicator (this is a rounded-rectangle cutout around the number)
+    * Supports two indicators. One indicator represents the user's speed selection. The second indicator represents the actual speed of the fan. There is a significant delay between when a user selects a new speed and when the fan spins up to that speed.
     * Customizable segment labels, which include an "Off" and "Max" label for clarity
     * The control is highly customizable, although this app only uses one look
+* Two-handled slider
+    * Creates a slider that can capture a high/low value from the user
+    * Used in the app to capture the high/low temperatures for the outdoor temperature alert
+    * This control is also highly customizable, although the fan app uses a single consistent look.
+* Pulldown refresh
+    * Apple's refresh control appears to only work with List or List-like views.
+    * Functionality is identical to Apple's native pulldown control, except instead of re-querying a list data source, the control kicks off a network scan.
+    * Designed to take an action of some kind that executes when the pulldown is activated. In this case, that action is a network scan.
+
+The app also features a unique inertial rotator that animates a view as follows:
+* Rotational speed (rpm) adjustable on the fly
+    * Inertial transition between values
+    * Smooth speed changes without abrupt changes to angular position
+* End-of-animation "wobble" to simulate the action of an electric motor
+* Interface with a simple binding variable for rpm
