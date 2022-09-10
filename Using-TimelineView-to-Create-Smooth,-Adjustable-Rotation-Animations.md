@@ -4,77 +4,77 @@ Available SwiftUI rotation animation solutions are problematic. As it turns out,
 
 The app solves this by using a TimelineView with a continuous Scheduler (.animation). This gives you a rapid-fire cadence of events coupled with a Date property that can be used to calculate an animation frame. It also makes changes easy. Here's the core code. Note the calculations for rotational angles are all in another function (getDeg) focused on the math:
 
-struct Rotator<Content: View>: View { //this is called in the view. RPM does not need to trigger state redraws since the TimelineView updates continuously. In fact, using a State variable has unintended side effects if/when it triggers a rebuild (i.e. child view properties being reinitialized and causing animation stutters).
-    @State var pauseRotation = false
-    var rpm: Double
-    var content: Content
+    struct Rotator<Content: View>: View { //this is called in the view. RPM does not need to trigger state redraws since the TimelineView updates continuously. In fact, using a State variable has unintended side effects if/when it triggers a rebuild (i.e. child view properties being reinitialized and causing animation stutters).
+        @State var pauseRotation = false
+        var rpm: Double
+        var content: Content
     
-    var body: some View {
-        VStack {
-        TimelineView(.animation(paused: pauseRotation)) { timeline in
-                RotatedView(rpm: rpm, pacer: timeline.date, pause: $pauseRotation) {
+        var body: some View {
+            VStack {
+                TimelineView(.animation(paused: pauseRotation)) { timeline in
+                    RotatedView(rpm: rpm, pacer: timeline.date, pause: $pauseRotation) {
                     content
+                    }
                 }
             }
         }
-    }
     
-    init (rpm: Double, content: () -> Content) {
-        self.rpm = rpm
-        self.content = content ()
+        init (rpm: Double, content: () -> Content) {
+            self.rpm = rpm
+            self.content = content ()
+        }
     }
-}
 
-fileprivate struct RotatedView<Content: View>: View { //this struct rotates the underlying View.
-    @StateObject var viewModel = RotatingViewModel ()
-    @Binding var pauseRotation: Bool
-    private var content: Content
-    private var pacer: Date
-    private var rpm: Double
+    fileprivate struct RotatedView<Content: View>: View { //this struct rotates the underlying View.
+        @StateObject var viewModel = RotatingViewModel ()
+        @Binding var pauseRotation: Bool
+        private var content: Content
+        private var pacer: Date
+        private var rpm: Double
 
-    var body: some View {
-        content
-            .rotationEffect(viewModel.getDeg(for: pacer))
-            .onChange(of: rpm, perform: { newValue in
+        var body: some View {
+            content
+                .rotationEffect(viewModel.getDeg(for: pacer))
+                .onChange(of: rpm, perform: { newValue in
                 viewModel.setRpm(to: newValue)
-            })
-            .onReceive(viewModel.pauseRotation) { pause in
+                })
+                .onReceive(viewModel.pauseRotation) { pause in
                 pauseRotation = pause
-            }
-    }
+                }
+        }
     
-    init (rpm: Double, pacer: Date, pause: Binding<Bool>, _ content: () -> Content) {
-        self.content = content ()
-        self.pacer = pacer
-        self.rpm = rpm
-        _pauseRotation = pause
+        init (rpm: Double, pacer: Date, pause: Binding<Bool>, _ content: () -> Content) {
+            self.content = content ()
+            self.pacer = pacer
+            self.rpm = rpm
+            _pauseRotation = pause
+        }
     }
-}
 
 It looks like this at the call site:
 
-RotatorRender ( rpm: viewModel.displayedRPM ) {
-    IdentifiableImage.fanIcon.image
-        .resizable ( )
-        .aspectRatio ( 1.0, contentMode: .fit )
-        .scaleEffect ( 1.75 )
-        .blur ( radius: 30 )
-        .foregroundColor ( viewModel.houseTempAlarm ? .alarm : .main )
-        .ignoresSafeArea ( )
-}
+    RotatorRender ( rpm: viewModel.displayedRPM ) {
+        IdentifiableImage.fanIcon.image
+            .resizable ( )
+            .aspectRatio ( 1.0, contentMode: .fit )
+            .scaleEffect ( 1.75 )
+            .blur ( radius: 30 )
+            .foregroundColor ( viewModel.houseTempAlarm ? .alarm : .main )
+            .ignoresSafeArea ( )
+    }
 
-struct RotatorRender<Content: View>: View { //builds the fan image and rotates it.
-    var rpm: Double
-    var content: Content
+    struct RotatorRender<Content: View>: View { //builds the fan image and rotates it.
+        var rpm: Double
+        var content: Content
     
-    var body: some View {
-        Rotator(rpm: rpm) { content }
-    }
+        var body: some View {
+            Rotator(rpm: rpm) { content }
+        }
     
-    init (rpm: Double, content: @escaping () -> Content) {
-        self.rpm = rpm
-        self.content = content ()
+        init (rpm: Double, content: @escaping () -> Content) {
+            self.rpm = rpm
+            self.content = content ()
+        }
     }
-}
 
 The getDeg algorithm is also responsible for adding the "shudder" as the fan comes to zero speed.
