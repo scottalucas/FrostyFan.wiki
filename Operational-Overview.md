@@ -1,5 +1,3 @@
-# Operational Overview
-
 The Frosty Fan app controls fans from [Airscape](https://airscapefans.com) that support the company's API. Supported models include:
 * 3.5e
 * 4.4e
